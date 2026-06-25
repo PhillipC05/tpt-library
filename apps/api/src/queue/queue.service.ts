@@ -1,5 +1,5 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
-import { Queue, type Redis as RedisConnection } from 'bullmq';
+import { Queue } from 'bullmq';
 import { Redis } from 'ioredis';
 
 const QUEUE_NOTIFICATIONS = 'tpt:notifications';
@@ -28,13 +28,13 @@ export type SearchIndexJobData = {
 @Injectable()
 export class QueueService implements OnModuleDestroy {
   private readonly logger = new Logger(QueueService.name);
-  private readonly connection: RedisConnection;
+  private readonly connection: Redis;
   private readonly notificationsQueue: Queue<NotificationJobData>;
   private readonly searchIndexQueue: Queue<SearchIndexJobData>;
 
   constructor() {
     const redisUrl = process.env.REDIS_URL ?? 'redis://localhost:6379';
-    this.connection = new Redis(redisUrl, { maxRetriesPerRequest: null }) as unknown as RedisConnection;
+    this.connection = new Redis(redisUrl, { maxRetriesPerRequest: null });
 
     this.notificationsQueue = new Queue<NotificationJobData>(QUEUE_NOTIFICATIONS, {
       connection: this.connection,
