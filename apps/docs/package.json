@@ -1,0 +1,19 @@
+{
+  "name": "@tpt/docs",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 3003",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 3003",
+    "typecheck": "tsc --noEmit",
+    "docs:api": "pnpm --filter @tpt/api docs:api"
+  },
+  "dependencies": {
+    "vite": "6.0.7"
+  },
+  "devDependencies": {
+    "typescript": "5.7.2"
+  }
+}

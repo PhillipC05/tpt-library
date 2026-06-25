@@ -1,0 +1,958 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RoleName {
+  PATRON
+  LIBRARIAN
+  ADMINISTRATOR
+  SYSTEM
+}
+
+enum UserStatus {
+  ACTIVE
+  INVITED
+  SUSPENDED
+  DELETED
+}
+
+enum PatronStatus {
+  ACTIVE
+  SUSPENDED
+  EXPIRED
+  DELETED
+}
+
+enum LibrarySettingScope {
+  LIBRARY
+  BRANCH
+  SYSTEM
+}
+
+enum BranchStatus {
+  ACTIVE
+  INACTIVE
+  MAINTENANCE
+}
+
+enum LocationType {
+  STACKS
+  PUBLIC
+  STAFF
+  DIGITAL_STORAGE
+}
+
+enum LocationStatus {
+  ACTIVE
+  INACTIVE
+  MAINTENANCE
+}
+
+enum ShelfStatus {
+  ACTIVE
+  INACTIVE
+  MAINTENANCE
+}
+
+enum CatalogRecordType {
+  BOOK
+  AUDIOVISUAL
+  PERIODICAL
+  ELECTRONIC_RESOURCE
+  MANUSCRIPT
+  MAP
+  MUSIC
+  MIXED_MATERIAL
+}
+
+enum CatalogRecordStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+  DELETED
+}
+
+enum ItemCopyStatus {
+  AVAILABLE
+  CHECKED_OUT
+  ON_HOLD
+  IN_REPAIR
+  LOST
+  WITHDRAWN
+  TRANSIT
+}
+
+enum ItemCondition {
+  NEW
+  FINE
+  GOOD
+  FAIR
+  POOR
+  DAMAGED
+}
+
+enum ItemCopySource {
+  PURCHASE
+  DONATION
+  TRANSFER
+  DIGITAL_ORIGINATION
+}
+
+enum BarcodeType {
+  ITEM
+  PATRON
+  TEMPORARY
+  ASSET
+}
+
+enum BarcodeStatus {
+  ACTIVE
+  LOST
+  RETIRED
+}
+
+enum LoanStatus {
+  ACTIVE
+  RETURNED
+  OVERDUE
+  LOST
+  CANCELLED
+}
+
+enum HoldStatus {
+  PENDING
+  READY
+  FULFILLED
+  CANCELLED
+  EXPIRED
+}
+
+enum FineStatus {
+  OPEN
+  PAID
+  WAIVED
+  VOID
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  ONLINE
+  BANK_TRANSFER
+  WAIVER
+  OTHER
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+  CANCELLED
+}
+
+enum DigitalAssetType {
+  COVER
+  THUMBNAIL
+  FULL_TEXT
+  AUDIO
+  VIDEO
+  DOCUMENT
+  DATASET
+}
+
+enum DigitalAssetStatus {
+  PENDING
+  ACTIVE
+  RESTRICTED
+  ARCHIVED
+  DELETED
+}
+
+enum StorageProvider {
+  LOCAL
+  S3
+  EXTERNAL_URL
+}
+
+enum EventType {
+  PROGRAM
+  WORKSHOP
+  MEETING
+  EXHIBIT
+  HOLIDAY
+  OTHER
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+  COMPLETED
+}
+
+enum EventRegistrationStatus {
+  REGISTERED
+  CHECKED_IN
+  CANCELLED
+  WAITLISTED
+  NO_SHOW
+}
+
+enum VendorStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum PurchaseOrderStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  PARTIALLY_RECEIVED
+  RECEIVED
+  CANCELLED
+  CLOSED
+}
+
+enum PurchaseOrderItemStatus {
+  ORDERED
+  PARTIALLY_RECEIVED
+  RECEIVED
+  CANCELLED
+}
+
+enum InterLibraryLoanStatus {
+  REQUESTED
+  SENT
+  RECEIVED
+  RETURNED
+  CANCELLED
+  OVERDUE
+  CLOSED
+}
+
+enum ImportExportJobType {
+  CATALOG_IMPORT
+  CATALOG_EXPORT
+  PATRON_IMPORT
+  HOLD_IMPORT
+  MARC_IMPORT
+  CSV_IMPORT
+  REPORT_EXPORT
+}
+
+enum ImportExportJobDirection {
+  IMPORT
+  EXPORT
+}
+
+enum ImportExportJobStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+enum NotificationTemplate {
+  WELCOME
+  LOAN_DUE_SOON
+  OVERDUE
+  HOLD_READY
+  FINE_NOTICE
+  EVENT_REMINDER
+  PASSWORD_RESET
+  RECEIPT
+  SYSTEM_ALERT
+}
+
+enum NotificationChannel {
+  EMAIL
+  SMS
+  PUSH
+  IN_APP
+}
+
+enum NotificationStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  FAILED
+  CANCELLED
+}
+
+enum AuditActorType {
+  USER
+  SYSTEM
+  PATRON
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  LOGIN
+  LOGOUT
+  CHECKOUT
+  RETURN
+  RENEW
+  PLACE_HOLD
+  CANCEL_HOLD
+  CREATE_FINE
+  WAIVE_FINE
+  RECORD_PAYMENT
+  SEND_NOTIFICATION
+  IMPORT
+  EXPORT
+  APPROVE
+  REJECT
+}
+
+model Role {
+  id          String     @id @default(uuid())
+  name        RoleName   @unique
+  description String?    @db.Text
+  permissions String[]   @default([])
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  users       UserRole[]
+
+  @@map("roles")
+}
+
+model User {
+  id                    String              @id @default(uuid())
+  email                 String              @unique @db.VarChar(320)
+  passwordHash          String?             @db.Text
+  displayName           String              @db.VarChar(200)
+  status                UserStatus          @default(ACTIVE)
+  lastLoginAt           DateTime?
+  passwordChangedAt     DateTime?
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+  roles                 UserRole[]
+  patronProfile         PatronProfile?
+  loansAsPatron         Loan[]
+  holdsAsPatron         Hold[]
+  fines                 Fine[]
+  payments              Payment[]
+  eventRegistrations    EventRegistration[]
+  interLibraryLoans     InterLibraryLoan[]
+  notificationsSent     Notification[]      @relation("NotificationSender")
+  notificationsReceived Notification[]      @relation("NotificationRecipient")
+  auditLogs             AuditLog[]
+
+  @@index([email])
+  @@index([status])
+  @@map("users")
+}
+
+model UserRole {
+  id        String    @id @default(uuid())
+  userId    String    @db.VarChar(36)
+  roleId    String    @db.VarChar(36)
+  grantedBy String?   @db.VarChar(36)
+  grantedAt DateTime  @default(now())
+  expiresAt DateTime?
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      Role      @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId])
+  @@index([roleId])
+  @@map("user_roles")
+}
+
+model Library {
+  id                String             @id @default(uuid())
+  name              String             @unique @db.VarChar(255)
+  code              String             @unique @db.VarChar(50)
+  description       String?            @db.Text
+  timezone          String             @default("Pacific/Auckland") @db.VarChar(100)
+  currency          String             @default("NZD") @db.Char(3)
+  contactEmail      String?            @db.VarChar(320)
+  phone             String?            @db.VarChar(50)
+  addressLine1      String?            @db.VarChar(255)
+  addressLine2      String?            @db.VarChar(255)
+  city              String?            @db.VarChar(100)
+  region            String?            @db.VarChar(100)
+  postalCode        String?            @db.VarChar(30)
+  country           String?            @db.VarChar(100)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  settings          LibrarySetting[]
+  branches          Branch[]
+  patrons           PatronProfile[]
+  catalogRecords    CatalogRecord[]
+  itemCopies        ItemCopy[]
+  barcodes          Barcode[]
+  loans             Loan[]
+  holds             Hold[]
+  fines             Fine[]
+  payments          Payment[]
+  digitalAssets     DigitalAsset[]
+  events            Event[]
+  vendors           Vendor[]
+  purchaseOrders    PurchaseOrder[]
+  interLibraryLoans InterLibraryLoan[]
+  importExportJobs  ImportExportJob[]
+  notifications     Notification[]
+  auditLogs         AuditLog[]
+
+  @@map("libraries")
+}
+
+model LibrarySetting {
+  id          String              @id @default(uuid())
+  libraryId   String              @db.VarChar(36)
+  scope       LibrarySettingScope @default(LIBRARY)
+  category    String              @default("general") @db.VarChar(100)
+  key         String              @db.VarChar(150)
+  value       Json
+  isPublic    Boolean             @default(false)
+  description String?             @db.Text
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  library     Library             @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+
+  @@unique([libraryId, scope, category, key])
+  @@index([key])
+  @@map("library_settings")
+}
+
+model Branch {
+  id             String          @id @default(uuid())
+  libraryId      String          @db.VarChar(36)
+  name           String          @db.VarChar(255)
+  code           String          @db.VarChar(50)
+  status         BranchStatus    @default(ACTIVE)
+  addressLine1   String?         @db.VarChar(255)
+  addressLine2   String?         @db.VarChar(255)
+  city           String?         @db.VarChar(100)
+  region         String?         @db.VarChar(100)
+  postalCode     String?         @db.VarChar(30)
+  country        String?         @db.VarChar(100)
+  phone          String?         @db.VarChar(50)
+  email          String?         @db.VarChar(320)
+  openingHours   Json?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  library        Library         @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  locations      Location[]
+  patrons        PatronProfile[]
+  itemCopies     ItemCopy[]
+  loans          Loan[]
+  holds          Hold[]
+  purchaseOrders PurchaseOrder[]
+  events         Event[]
+
+  @@unique([libraryId, code])
+  @@index([libraryId, status])
+  @@map("branches")
+}
+
+model Location {
+  id           String         @id @default(uuid())
+  branchId     String         @db.VarChar(36)
+  name         String         @db.VarChar(255)
+  code         String         @db.VarChar(50)
+  locationType LocationType   @default(STACKS)
+  floor        String?        @db.VarChar(50)
+  room         String?        @db.VarChar(100)
+  status       LocationStatus @default(ACTIVE)
+  description  String?        @db.Text
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  branch       Branch         @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  shelves      Shelf[]
+  itemCopies   ItemCopy[]
+
+  @@unique([branchId, code])
+  @@index([branchId, status])
+  @@map("locations")
+}
+
+model Shelf {
+  id          String      @id @default(uuid())
+  locationId  String      @db.VarChar(36)
+  name        String      @db.VarChar(255)
+  code        String      @db.VarChar(50)
+  sequence    Int         @default(0)
+  capacity    Int?
+  status      ShelfStatus @default(ACTIVE)
+  description String?     @db.Text
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  location    Location    @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  itemCopies  ItemCopy[]
+
+  @@unique([locationId, code])
+  @@index([locationId, status])
+  @@map("shelves")
+}
+
+model PatronProfile {
+  id                    String       @id @default(uuid())
+  userId                String       @unique @db.VarChar(36)
+  libraryId             String       @db.VarChar(36)
+  branchId              String?      @db.VarChar(36)
+  patronNumber          String       @unique @db.VarChar(50)
+  status                PatronStatus @default(ACTIVE)
+  addressLine1          String?      @db.VarChar(255)
+  addressLine2          String?      @db.VarChar(255)
+  city                  String?      @db.VarChar(100)
+  region                String?      @db.VarChar(100)
+  postalCode            String?      @db.VarChar(30)
+  country               String?      @db.VarChar(100)
+  phoneNumber           String?      @db.VarChar(50)
+  dateOfBirth           DateTime?
+  emergencyContactName  String?      @db.VarChar(200)
+  emergencyContactPhone String?      @db.VarChar(50)
+  notes                 String?      @db.Text
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+  user                  User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  library               Library      @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  branch                Branch?      @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  patronBarcodes        Barcode[]
+
+  @@index([libraryId, status])
+  @@index([patronNumber])
+  @@map("patron_profiles")
+}
+
+model CatalogRecord {
+  id                 String              @id @default(uuid())
+  libraryId          String              @db.VarChar(36)
+  recordType         CatalogRecordType   @default(BOOK)
+  status             CatalogRecordStatus @default(DRAFT)
+  title              String              @db.VarChar(500)
+  subtitle           String?             @db.VarChar(500)
+  edition            String?             @db.VarChar(100)
+  publicationYear    Int?
+  publisher          String?             @db.VarChar(255)
+  placeOfPublication String?             @db.VarChar(255)
+  language           String?             @db.VarChar(50)
+  isbn               String?             @db.VarChar(20)
+  issn               String?             @db.VarChar(20)
+  lccn               String?             @db.VarChar(50)
+  dewey              Decimal?            @db.Decimal(10, 2)
+  authors            String[]            @default([])
+  subjects           String[]            @default([])
+  tags               String[]            @default([])
+  description        String?             @db.Text
+  coverImageUrl      String?             @db.Text
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  library            Library             @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  copies             ItemCopy[]
+  holds              Hold[]
+  digitalAssets      DigitalAsset[]
+  interLibraryLoans  InterLibraryLoan[]
+  purchaseOrderItems PurchaseOrderItem[]
+
+  @@index([libraryId, status])
+  @@index([title])
+  @@index([isbn])
+  @@map("catalog_records")
+}
+
+model ItemCopy {
+  id              String         @id @default(uuid())
+  libraryId       String         @db.VarChar(36)
+  catalogRecordId String         @db.VarChar(36)
+  branchId        String?        @db.VarChar(36)
+  locationId      String?        @db.VarChar(36)
+  shelfId         String?        @db.VarChar(36)
+  barcodeId       String?        @unique @db.VarChar(36)
+  accessionNumber String         @unique @db.VarChar(100)
+  callNumber      String?        @db.VarChar(200)
+  volume          String?        @db.VarChar(100)
+  copyNumber      Int            @default(1)
+  status          ItemCopyStatus @default(AVAILABLE)
+  condition       ItemCondition  @default(FINE)
+  acquisitionDate DateTime?
+  acquisitionCost Decimal        @default(0)
+  source          ItemCopySource @default(PURCHASE)
+  loanable        Boolean        @default(true)
+  notes           String?        @db.Text
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  library         Library        @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  catalogRecord   CatalogRecord  @relation(fields: [catalogRecordId], references: [id], onDelete: Restrict)
+  branch          Branch?        @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  location        Location?      @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  shelf           Shelf?         @relation(fields: [shelfId], references: [id], onDelete: SetNull)
+  barcode         Barcode?       @relation("ItemCopyBarcode", fields: [barcodeId], references: [id], onDelete: SetNull)
+  loans           Loan[]
+
+  @@index([libraryId, status])
+  @@index([catalogRecordId])
+  @@index([branchId])
+  @@map("item_copies")
+}
+
+model Barcode {
+  id          String         @id @default(uuid())
+  libraryId   String?        @db.VarChar(36)
+  value       String         @unique @db.VarChar(100)
+  barcodeType BarcodeType    @default(ITEM)
+  status      BarcodeStatus  @default(ACTIVE)
+  issuedAt    DateTime       @default(now())
+  retiredAt   DateTime?
+  notes       String?        @db.Text
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  library     Library?       @relation(fields: [libraryId], references: [id], onDelete: SetNull)
+  itemCopy    ItemCopy?      @relation("ItemCopyBarcode")
+  patron      PatronProfile? @relation(fields: [patronId], references: [id], onDelete: SetNull)
+  patronId    String?        @unique @db.VarChar(36)
+
+  @@index([barcodeType, status])
+  @@index([libraryId])
+  @@index([value])
+  @@map("barcodes")
+}
+
+model Loan {
+  id           String     @id @default(uuid())
+  libraryId    String     @db.VarChar(36)
+  itemCopyId   String     @db.VarChar(36)
+  patronId     String     @db.VarChar(36)
+  branchId     String?    @db.VarChar(36)
+  status       LoanStatus @default(ACTIVE)
+  loanDate     DateTime   @default(now())
+  dueDate      DateTime
+  returnDate   DateTime?
+  renewedCount Int        @default(0)
+  maxRenewals  Int        @default(2)
+  notes        String?    @db.Text
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  library      Library    @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  itemCopy     ItemCopy   @relation(fields: [itemCopyId], references: [id], onDelete: Restrict)
+  patron       User       @relation(fields: [patronId], references: [id], onDelete: Restrict)
+  branch       Branch?    @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  fines        Fine[]
+
+  @@index([patronId, status])
+  @@index([dueDate, status])
+  @@index([itemCopyId])
+  @@map("loans")
+}
+
+model Hold {
+  id              String        @id @default(uuid())
+  libraryId       String        @db.VarChar(36)
+  catalogRecordId String        @db.VarChar(36)
+  patronId        String        @db.VarChar(36)
+  branchId        String?       @db.VarChar(36)
+  status          HoldStatus    @default(PENDING)
+  placedAt        DateTime      @default(now())
+  expiresAt       DateTime?
+  fulfilledAt     DateTime?
+  cancelledAt     DateTime?
+  queuePosition   Int?
+  priority        Int           @default(0)
+  notes           String?       @db.Text
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  library         Library       @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  catalogRecord   CatalogRecord @relation(fields: [catalogRecordId], references: [id], onDelete: Restrict)
+  patron          User          @relation(fields: [patronId], references: [id], onDelete: Restrict)
+  branch          Branch?       @relation(fields: [branchId], references: [id], onDelete: SetNull)
+
+  @@index([patronId, status])
+  @@index([catalogRecordId, status])
+  @@index([branchId, status])
+  @@map("holds")
+}
+
+model Fine {
+  id         String     @id @default(uuid())
+  libraryId  String     @db.VarChar(36)
+  patronId   String     @db.VarChar(36)
+  loanId     String?    @db.VarChar(36)
+  amount     Decimal
+  paidAmount Decimal    @default(0)
+  status     FineStatus @default(OPEN)
+  reason     String     @db.VarChar(255)
+  issuedAt   DateTime   @default(now())
+  dueAt      DateTime?
+  settledAt  DateTime?
+  notes      String?    @db.Text
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  library    Library    @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  patron     User       @relation(fields: [patronId], references: [id], onDelete: Restrict)
+  loan       Loan?      @relation(fields: [loanId], references: [id], onDelete: SetNull)
+  payments   Payment[]
+
+  @@index([patronId, status])
+  @@index([loanId])
+  @@map("fines")
+}
+
+model Payment {
+  id                   String        @id @default(uuid())
+  libraryId            String        @db.VarChar(36)
+  patronId             String        @db.VarChar(36)
+  fineId               String?       @db.VarChar(36)
+  amount               Decimal
+  method               PaymentMethod
+  status               PaymentStatus @default(PENDING)
+  transactionReference String?       @db.VarChar(255)
+  processedAt          DateTime?
+  notes                String?       @db.Text
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+  library              Library       @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  patron               User          @relation(fields: [patronId], references: [id], onDelete: Restrict)
+  fine                 Fine?         @relation(fields: [fineId], references: [id], onDelete: SetNull)
+
+  @@index([patronId, status])
+  @@index([fineId])
+  @@index([transactionReference])
+  @@map("payments")
+}
+
+model DigitalAsset {
+  id              String             @id @default(uuid())
+  libraryId       String             @db.VarChar(36)
+  catalogRecordId String             @db.VarChar(36)
+  assetType       DigitalAssetType
+  status          DigitalAssetStatus @default(PENDING)
+  title           String             @db.VarChar(500)
+  description     String?            @db.Text
+  mimeType        String             @db.VarChar(150)
+  fileSizeBytes   BigInt?
+  checksum        String?            @db.VarChar(128)
+  storageProvider StorageProvider    @default(LOCAL)
+  storageBucket   String?            @db.VarChar(255)
+  storageKey      String?            @db.Text
+  url             String?            @db.Text
+  publicUrl       String?            @db.Text
+  metadata        Json?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  library         Library            @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  catalogRecord   CatalogRecord      @relation(fields: [catalogRecordId], references: [id], onDelete: Cascade)
+
+  @@index([libraryId, status])
+  @@index([catalogRecordId, assetType])
+  @@map("digital_assets")
+}
+
+model Event {
+  id                   String              @id @default(uuid())
+  libraryId            String              @db.VarChar(36)
+  branchId             String?             @db.VarChar(36)
+  eventType            EventType
+  status               EventStatus         @default(DRAFT)
+  title                String              @db.VarChar(500)
+  description          String?             @db.Text
+  locationName         String?             @db.VarChar(255)
+  startsAt             DateTime
+  endsAt               DateTime?
+  capacity             Int?
+  registrationOpensAt  DateTime?
+  registrationClosesAt DateTime?
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+  library              Library             @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  branch               Branch?             @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  registrations        EventRegistration[]
+
+  @@index([libraryId, status])
+  @@index([startsAt])
+  @@map("events")
+}
+
+model EventRegistration {
+  id           String                  @id @default(uuid())
+  eventId      String                  @db.VarChar(36)
+  patronId     String                  @db.VarChar(36)
+  status       EventRegistrationStatus @default(REGISTERED)
+  registeredAt DateTime                @default(now())
+  attendedAt   DateTime?
+  cancelledAt  DateTime?
+  notes        String?                 @db.Text
+  event        Event                   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  patron       User                    @relation(fields: [patronId], references: [id], onDelete: Restrict)
+
+  @@unique([eventId, patronId])
+  @@index([eventId, status])
+  @@index([patronId])
+  @@map("event_registrations")
+}
+
+model Vendor {
+  id             String          @id @default(uuid())
+  libraryId      String          @db.VarChar(36)
+  name           String          @db.VarChar(255)
+  code           String?         @db.VarChar(100)
+  status         VendorStatus    @default(ACTIVE)
+  contactName    String?         @db.VarChar(200)
+  email          String?         @db.VarChar(320)
+  phone          String?         @db.VarChar(50)
+  website        String?         @db.VarChar(255)
+  addressLine1   String?         @db.VarChar(255)
+  addressLine2   String?         @db.VarChar(255)
+  city           String?         @db.VarChar(100)
+  region         String?         @db.VarChar(100)
+  postalCode     String?         @db.VarChar(30)
+  country        String?         @db.VarChar(100)
+  notes          String?         @db.Text
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  library        Library         @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  purchaseOrders PurchaseOrder[]
+
+  @@unique([libraryId, code])
+  @@index([libraryId, status])
+  @@map("vendors")
+}
+
+model PurchaseOrder {
+  id          String              @id @default(uuid())
+  libraryId   String              @db.VarChar(36)
+  vendorId    String              @db.VarChar(36)
+  branchId    String?             @db.VarChar(36)
+  status      PurchaseOrderStatus @default(DRAFT)
+  orderNumber String              @unique @db.VarChar(100)
+  orderedAt   DateTime            @default(now())
+  receivedAt  DateTime?
+  expectedAt  DateTime?
+  total       Decimal             @default(0)
+  notes       String?             @db.Text
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  library     Library             @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  vendor      Vendor              @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  branch      Branch?             @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  items       PurchaseOrderItem[]
+
+  @@index([libraryId, status])
+  @@index([vendorId])
+  @@map("purchase_orders")
+}
+
+model PurchaseOrderItem {
+  id               String                  @id @default(uuid())
+  purchaseOrderId  String                  @db.VarChar(36)
+  catalogRecordId  String?                 @db.VarChar(36)
+  title            String                  @db.VarChar(500)
+  quantity         Int                     @default(1)
+  unitPrice        Decimal                 @default(0)
+  receivedQuantity Int                     @default(0)
+  status           PurchaseOrderItemStatus @default(ORDERED)
+  notes            String?                 @db.Text
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+  purchaseOrder    PurchaseOrder           @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  catalogRecord    CatalogRecord?          @relation(fields: [catalogRecordId], references: [id], onDelete: SetNull)
+
+  @@index([purchaseOrderId])
+  @@index([catalogRecordId])
+  @@map("purchase_order_items")
+}
+
+model InterLibraryLoan {
+  id                 String                 @id @default(uuid())
+  libraryId          String                 @db.VarChar(36)
+  patronId           String                 @db.VarChar(36)
+  catalogRecordId    String?                @db.VarChar(36)
+  title              String                 @db.VarChar(500)
+  lendingLibraryName String                 @db.VarChar(255)
+  status             InterLibraryLoanStatus @default(REQUESTED)
+  requestDate        DateTime               @default(now())
+  dueDate            DateTime?
+  receivedDate       DateTime?
+  returnedDate       DateTime?
+  notes              String?                @db.Text
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+  library            Library                @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  patron             User                   @relation(fields: [patronId], references: [id], onDelete: Restrict)
+  catalogRecord      CatalogRecord?         @relation(fields: [catalogRecordId], references: [id], onDelete: SetNull)
+
+  @@index([patronId, status])
+  @@index([status, dueDate])
+  @@map("inter_library_loans")
+}
+
+model ImportExportJob {
+  id             String                   @id @default(uuid())
+  libraryId      String                   @db.VarChar(36)
+  jobType        ImportExportJobType
+  direction      ImportExportJobDirection
+  status         ImportExportJobStatus    @default(QUEUED)
+  fileName       String                   @db.VarChar(255)
+  recordCount    Int                      @default(0)
+  processedCount Int                      @default(0)
+  errorCount     Int                      @default(0)
+  startedAt      DateTime?
+  completedAt    DateTime?
+  errorMessage   String?                  @db.Text
+  createdAt      DateTime                 @default(now())
+  updatedAt      DateTime                 @updatedAt
+  library        Library                  @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+
+  @@index([libraryId, status])
+  @@index([jobType, direction])
+  @@map("import_export_jobs")
+}
+
+model Notification {
+  id          String               @id @default(uuid())
+  libraryId   String               @db.VarChar(36)
+  patronId    String?              @db.VarChar(36)
+  userId      String?              @db.VarChar(36)
+  template    NotificationTemplate
+  channel     NotificationChannel
+  status      NotificationStatus   @default(QUEUED)
+  subject     String?              @db.VarChar(500)
+  body        String               @db.Text
+  metadata    Json?
+  sentAt      DateTime?
+  deliveredAt DateTime?
+  failedAt    DateTime?
+  createdAt   DateTime             @default(now())
+  library     Library              @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  patron      User?                @relation("NotificationRecipient", fields: [patronId], references: [id], onDelete: SetNull)
+  sender      User?                @relation("NotificationSender", fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([patronId, status])
+  @@index([userId, status])
+  @@index([template, status])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id          String         @id @default(uuid())
+  libraryId   String?        @db.VarChar(36)
+  actorUserId String?        @db.VarChar(36)
+  actorType   AuditActorType @default(USER)
+  action      AuditAction
+  entityType  String         @db.VarChar(100)
+  entityId    String?        @db.VarChar(100)
+  description String         @db.Text
+  ipAddress   String?        @db.VarChar(45)
+  userAgent   String?        @db.Text
+  metadata    Json?
+  createdAt   DateTime       @default(now())
+  library     Library?       @relation(fields: [libraryId], references: [id], onDelete: SetNull)
+  actorUser   User?          @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([actorUserId, createdAt])
+  @@index([entityType, entityId])
+  @@index([action, createdAt])
+  @@map("audit_logs")
+}
