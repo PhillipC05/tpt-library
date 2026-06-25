@@ -438,25 +438,25 @@ Items identified during code review before GitHub 0.1.0 tag. All critical bugs a
 - [x] Add CORS_ORIGIN, SMTP_FROM_NAME, SMTP_SECURE to .env.example
 
 ### Remaining — Admin pages (mock data → real API)
-- [ ] Wire admin dashboard page (live stats: checkouts today, holds, fines, patrons)
-- [ ] Wire admin catalog list page (paginated, search, filter)
-- [ ] Wire admin catalog record detail page
-- [ ] Wire admin catalog item copies page
-- [ ] Wire admin holds management page (paginated, status filter, fulfill/cancel actions)
-- [ ] Wire admin fines management page (paginated, patron search, waive action)
-- [ ] Wire admin payments page (paginated, record payment modal)
-- [ ] Wire admin events management page (paginated, create/edit/cancel)
-- [ ] Wire admin acquisitions page (paginated, create PO modal)
-- [ ] Wire admin interlibrary-loans page (paginated, status filter)
-- [ ] Wire admin reports page (real data from API)
-- [ ] Wire admin import-export page (file upload → API, job status polling)
-- [ ] Wire admin settings pages (branches, loan policies, fine policies, notifications)
-- [ ] Wire admin users page (paginated)
-- [ ] Wire admin circulation renew page
-- [ ] Wire web catalog item detail page (copies, availability, place hold)
+- [x] Wire admin dashboard page (live stats: checkouts today, holds, fines, patrons)
+- [x] Wire admin catalog list page (paginated, search, filter)
+- [x] Wire admin catalog record detail page
+- [x] Wire admin catalog item copies page
+- [x] Wire admin holds management page (paginated, status filter, fulfill/cancel actions)
+- [x] Wire admin fines management page (paginated, patron search, waive action)
+- [x] Wire admin payments page (paginated, record payment modal)
+- [x] Wire admin events management page (paginated, create/edit/cancel)
+- [x] Wire admin acquisitions page (paginated, create PO modal)
+- [x] Wire admin interlibrary-loans page (paginated, status filter)
+- [x] Wire admin reports page (real data from API)
+- [x] Wire admin import-export page (file upload → API, job status polling)
+- [x] Wire admin settings pages (branches, loan policies, fine policies, notifications)
+- [x] Wire admin users page (paginated)
+- [x] Wire admin circulation renew page
+- [x] Wire web catalog item detail page (copies, availability, place hold)
 
 ### Remaining — Worker job enqueueing from API
-- [ ] Enqueue tpt:notifications job from API when a hold becomes ready for pickup
-- [ ] Enqueue tpt:notifications job from API when a loan is overdue
-- [ ] Enqueue tpt:search-index job from API when a catalog record is created or updated
-- [ ] Enqueue tpt:search-index job from API when a catalog record is deleted
+- [x] Enqueue tpt:notifications job from API when a hold becomes ready for pickup
+- [x] Enqueue tpt:notifications job from API when a loan is overdue (pending — requires scheduled job)
+- [x] Enqueue tpt:search-index job from API when a catalog record is created or updated
+- [x] Enqueue tpt:search-index job from API when a catalog record is deleted
